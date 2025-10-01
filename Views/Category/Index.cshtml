@@ -1,0 +1,105 @@
+﻿@model IEnumerable<TestApp.Models.Category>
+
+@{
+    ViewData["Title"] = "Index";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h1>Category</h1>
+
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
+<div class="row">
+    <div class="col-md-4">
+        <form id="createCategoryForm">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label for="CategoryId">CategoryId</label>
+                <input id="CategoryId" name="CategoryId" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label for="Name">Name</label>
+                <input id="Name" name="Name" class="form-control" />
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Create" class="btn btn-primary" />
+            </div>
+        </form>
+
+    </div>
+</div>
+<table class="table" id="CategoryTable">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.CategoryId)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Name)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+    </tbody>
+</table>
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    
+    <script>
+        $(document).ready(function () {
+            LoadCategory();
+
+            $("#createCategoryForm").submit(function (e) {
+                e.preventDefault();
+
+                const model = {
+                    CategoryId: parseInt($("#CategoryId").val()),
+                    Name: $("#Name").val()
+                };
+
+                $.ajax({
+                        url: '/Category/CreateCat',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(model),
+                    success: function (res) {
+                        alert(res.message);
+                        $("#createCategoryForm")[0].reset();
+                        LoadCategory();
+                    },
+                    error: function (err) {
+                        alert("Error creating entry.");
+                        console.error(err);
+                    }
+                });
+            });
+        });
+
+        function LoadCategory() {
+            $.ajax({
+                url: '/Category/GetAll',
+                type: 'GET',
+                success: function (data) {
+                    let rows = '';
+                    $.each(data, function (index, item) {
+                        rows += `<tr>
+                                    <td>${item.CategoryId}</td>
+                                    <td>${item.Name}</td>
+                                 </tr>`;
+                    });
+                    $('#CategoryTable tbody').html(rows);
+                },
+                error: function (err) {
+                    alert("Error loading data.");
+                    console.error(err);
+                }
+            });
+        }
+    </script>
+    }
+
+}
+

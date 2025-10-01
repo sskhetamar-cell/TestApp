@@ -1,0 +1,59 @@
+﻿@model TestApp.Models.Frequency
+
+@{
+    ViewData["Title"] = "Frequency";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h2>Frequency</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["SuccessMessage"]
+    </div>
+}
+
+<div class="row">
+    <div class="col-md-4">
+        <h4>Add New frequency</h4>
+        <form asp-action="Index" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="form-group">
+                <label asp-for="NewFrequency.FrequencyText" class="control-label">Frequency</label>
+                <input asp-for="NewFrequency.FrequencyText" class="form-control" placeholder="उदा. दिवसातून एकदा, गरजेनुसार" />
+                <span asp-validation-for="NewFrequency.FrequencyText" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mt-2">
+                <input type="submit" value="Save" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+
+    <div class="col-md-8">
+        <h4>Frequency List</h4>
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Id</th>
+                    <th>Frequency</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.FrequencyList)
+                {
+                    <tr>
+                        <td>@item.FrequencyId</td>
+                        <td>@item.FrequencyText</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

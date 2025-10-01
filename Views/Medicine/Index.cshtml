@@ -1,0 +1,278 @@
+﻿
+@model TestApp.Models.MedicineVM
+
+@{
+    ViewData["Title"] = "Index";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h1>Index</h1>
+
+<h4>MedicineVM</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Index">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label asp-for="MedicineId" class="control-label"></label>
+                <input asp-for="MedicineId" class="form-control" />
+                <span asp-validation-for="MedicineId" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="MedicineName" class="control-label"></label>
+                <input asp-for="MedicineName" class="form-control" />
+                <span asp-validation-for="MedicineName" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Content" class="control-label"></label>
+                <input asp-for="Content" class="form-control" />
+                <span asp-validation-for="Content" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Stock" class="control-label"></label>
+                <input asp-for="Stock" class="form-control" />
+                <span asp-validation-for="Stock" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Strength" class="control-label"></label>
+                <input asp-for="Strength" class="form-control" />
+                <span asp-validation-for="Strength" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="MedicineType" class="control-label"></label>
+                <select asp-for="MedicineType" class="form-control" asp-items="Model.TypeList">
+                    <option value="">-- Select Type --</option>
+                </select>
+                <span asp-validation-for="MedicineType" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Category" class="control-label"></label>
+                <select asp-for="Category" class="form-control" asp-items="Model.CategoryList">
+                    <option value="">-- Select Category --</option>
+                </select>
+                <span asp-validation-for="Category" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Notes" class="control-label"></label>
+                <input asp-for="Notes" class="form-control" />
+                <span asp-validation-for="Notes" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="button" value="Save" id="btnSave" class="btn btn-info" />
+            </div>
+        </form>
+    </div>
+    <div class="col-md-8">
+        <div>
+            <input type="text" id="txtSearchKey" />
+            <button id="btnLoadData" class="btn btn-info">Load Data</button>
+        </div>
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr><th>Id</th>
+                    <th>Name</th>
+                    <th>Content</th>
+                    <th>Strength</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Notes</th>
+                    <th>Operation</th>
+                </tr>
+
+            </thead>
+            <tbody id="MedicineList">
+                
+
+            </tbody>
+        </table>
+    </div>
+</div>
+
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        $(document).ready(function(){
+            LoadTypes();
+            LoadCategories();
+            LoadData("");
+          $("#btnLoadData").click(function () {
+             var key = $("#txtSearchKey").val();
+             LoadData(key);
+             
+         });
+
+          $("#btnSave").click(function (e) {
+            e.preventDefault(); // prevent form from submitting
+        var Obj = {
+                           MedicineId: parseInt($("#MedicineId").val()) || 0,
+                           MedicineName: $("#MedicineName").val(),
+                           Content: $("#Content").val(),
+                           Stock: parseInt($("#Stock").val()) || 0,
+                           Strength: $("#Strength").val(),
+                           MedicineType: parseInt($("#MedicineType").val()) || 0, // fix key here
+                           Category: parseInt($("#Category").val()) || 0,
+                           Notes: $("#Notes").val()
+                       };
+
+            $.ajax({
+                url: '@Url.Action("save", "Medicine")',
+                method: "POST",
+                contentType: "application/json",
+                dataType: "json",
+                data: JSON.stringify(Obj),
+                success: function (data) {
+                    alert(data.Message);
+                    LoadData("");
+                },
+                error: function (err) {
+                    console.log(err);
+                    alert("Error saving data.");
+                }
+            });
+        });
+
+        });
+         $("#txtSearchKey").change(function () {
+             var key = $("#txtSearchKey").val();
+             LoadData(key);
+         });
+
+             
+
+         function LoadData(key) {
+             //debugger;
+            $("#MedicineList").empty();
+            $.ajax({
+                url: '@Url.Action("GetAllMedicine", "Medicine")',
+                method: "GET",
+                data: { key: key }, // send key properly
+                dataType: "json",
+                success: function (data) {
+                    console.log(data);
+                    LoadGrid(data.Message);
+                },
+                error: function (er) {
+                    console.log(er);
+                }
+            });
+        }
+                  function LoadGrid(Medicine) {
+            $("#MedicineList").empty();
+
+            $.each(Medicine, function (index, item) {
+                // Get display names from already-loaded dropdown lists
+                var typeName = $("#MedicineType option[value='" + item.medicineType + "']").text() || "";
+                var categoryName = $("#Category option[value='" + item.category + "']").text() || "";
+
+                $("#MedicineList").append(`<tr>
+                    <td>${item.medicineId}</td>
+                    <td>${item.medicineName}</td>
+                    <td>${item.content}</td>
+                    <td>${item.strength}</td>
+                    <td>${typeName}</td>
+                    <td>${categoryName}</td>
+                    <td>${item.notes}</td>
+                    <td>
+                        <button onClick='DeleteMe(${item.medicineId})'>Delete</button>
+                        <button onClick='EditMe(${item.medicineId})'>Edit</button>
+                    </td>
+                </tr>`);
+            });
+        }
+
+
+
+          function DeleteMe(id) {
+            $.ajax({
+                url: `@Url.Action("DeleteById", "Medicine")?id=${id}`,
+                method: "GET",
+                dataType: "json",
+                success: function (data) {
+                    if (data.Code === 0) {
+                        alert(data.Message);
+                        LoadData("");
+                    } else {
+                        alert(data.Message);
+                    }
+                },
+                error: function (er) {
+                    console.log(er);
+                }
+            });
+        }
+
+        function EditMe(id) {
+            debugger;
+            $.ajax({
+                
+                url: `@Url.Action("GetMedicineById", "Medicine")?id=${id}`,
+                method: "GET",
+                dataType: "json",
+                success: function (data) {
+                    if (data.Code === 0) {
+                        var item = data.Message;
+                        $("#MedicineId").val(item.medicineId);
+                        $("#MedicineName").val(item.medicineName);
+                        $("#Content").val(item.content);
+                        $("#Stock").val(item.stock);
+                        $("#Strength").val(item.strength);
+                         $("#MedicineType").val(item.medicineType);
+                        $("#Category").val(item.category);
+                        $("#Notes").val(item.notes);
+                    } else {
+                        alert(data.Message);
+                    }
+                },
+                error: function (er) {
+                    console.log(er);
+                }
+            });
+        }
+
+
+          // Load Medicine Types dropdown once on page load
+        function LoadTypes() {
+            $.ajax({
+                url: '@Url.Action("GetAllTypes", "Medicine")',
+                method: "GET",
+                dataType: "json",
+                success: function (data) {
+                    if (data.Code === 0) {
+                        var typeList = data.Message;
+                        $("#MedicineType").empty().append(`<option value="">-- Select Type --</option>`);
+                        $.each(typeList, function (i, item) {
+                            $("#MedicineType").append(`<option value="${item.typeId}">${item.name}</option>`);
+                        });
+                    }
+                },
+                error: function (err) {
+                    console.log("Error loading types:", err);
+                }
+            });
+        }
+
+        // Load Categories dropdown once on page load
+        function LoadCategories() {
+            $.ajax({
+                url: '@Url.Action("GetAllCategories", "Medicine")',
+                method: "GET",
+                dataType: "json",
+                success: function (data) {
+                    if (data.Code === 0) {
+                        var catList = data.Message;
+                        $("#Category").empty().append(`<option value="">-- Select Category --</option>`);
+                        $.each(catList, function (i, item) {
+                            $("#Category").append(`<option value="${item.categoryId}">${item.name}</option>`);
+                        });
+                    }
+                },
+                error: function (err) {
+                    console.log("Error loading categories:", err);
+                }
+            });
+        }
+
+    </script>
+}

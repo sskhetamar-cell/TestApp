@@ -1,0 +1,120 @@
+﻿@{
+    ViewData["Title"] = "Prescription Print";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var prescriptionId = ViewData["PrescriptionId"]; // passed from controller
+}
+
+<div id="printArea" style="font-family: 'Mangal','Nirmala UI', Arial; padding:20px; max-width:800px; margin:auto;">
+    <!-- Async data will load here -->
+    <p>Loading prescription...</p>
+</div>
+
+<div style="text-align:center; margin-top:20px;">
+    <button onclick="window.print()" class="no-print" style="padding:8px 15px; font-size:16px; margin-right:10px;">
+        🖨️ Print Prescription
+    </button>
+    <button onclick="goBackToForm()" class="no-print" style="padding:8px 15px; font-size:16px; background:#ddd;">
+        ⬅️ Back to Form
+    </button>
+</div>
+
+<style>
+    media print {
+        .no-print {
+            display: none !important;
+        }
+    }
+</style>
+
+
+@section Scripts {
+
+<script>
+    document.addEventListener("DOMContentLoaded", async () => {
+        const id = "@prescriptionId"; // Razor injects the PrescriptionId here
+
+        try {
+            const res = await fetch(`/PrintPrescription/Data/${id}`);
+            if (!res.ok) throw new Error("Failed to load prescription");
+
+            const data = await res.json();
+
+            let html = `
+                <div style="text-align:center; border-bottom:3px solid #000; padding-bottom:15px; margin-bottom:20px;">
+                    <h1 style="margin:0; font-weight:bold; font-size:28px;">${data.clinicName}</h1>
+                    <h4 style="margin:0; font-size:16px;">${data.clinicAddress}</h4>
+                    <p style="margin:0; font-size:14px; font-style:italic;">!! आरोग्यम् धनसंपदा !!</p>
+                     <div class="row" style="margin-bottom:15px;">
+                      <div class="col-6 text-start">
+                       ${data.doctors && data.doctors.length > 0
+                      ? `${data.doctors[2].name} (${data.doctors[2].qualification})<br />${data.doctors[2].specialization}`
+                      : ""}
+                     </div>
+                   <div class="col-6 text-end">
+                    ${data.doctors && data.doctors.length > 1
+                       ? `${data.doctors[1].name} (${data.doctors[1].qualification})<br />${data.doctors[1].specialization}`
+                      : ""}
+                   </div>
+                   </div>
+
+                </div>
+
+                      <div style="display: flex; justify-content: space-between; margin-bottom:15px;">
+            <!-- Left side -->
+            <div>
+                <strong>रुग्णाचे नाव:</strong> ${data.patientName}<br />
+                <div style="font-size:28px; font-weight:bold; margin-top:5px;">℞</div>
+            </div>
+
+            <!-- Right side -->
+            <div>
+                <strong>तारीख:</strong> ${data.date}
+            </div>
+        </div>
+
+                <div style="margin-bottom:15px;">
+                     <strong>निदान:</strong> ${data.diagnosis}<br />
+                    
+                </div>
+
+                <table style="width:100%; border-collapse: collapse; margin-top:15px;">
+                    <thead>
+                        <tr style="background-color:#ddd;">
+                            <th style="border:1px solid #000; padding:5px;">Medicine</th>
+                            <th style="border:1px solid #000; padding:5px;">Content</th>
+                            <th style="border:1px solid #000; padding:5px;">Dosage</th>
+                            <th style="border:1px solid #000; padding:5px;">Frequency</th>
+                            <th style="border:1px solid #000; padding:5px;">Quantity</th>
+                            <th style="border:1px solid #000; padding:5px;">Duration</th>
+                            <th style="border:1px solid #000; padding:5px;">Instructions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${data.medicines.map(m => `
+                            <tr>
+                                <td style="border:1px solid #000; padding:5px;">${m.medicineName}</td>
+                                <td style="border:1px solid #000; padding:5px;">${m.content ?? ""}</td>
+                                <td style="border:1px solid #000; padding:5px;">${m.dosage}</td>
+                                <td style="border:1px solid #000; padding:5px;">${m.frequency}</td>
+                                <td style="border:1px solid #000; padding:5px;">${m.quantity}</td>
+                                <td style="border:1px solid #000; padding:5px;">${m.duration}</td>
+                                <td style="border:1px solid #000; padding:5px;">${m.instructions}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+                     <strong>नोंदी:</strong> ${data.notes}
+            `;
+
+            document.getElementById("printArea").innerHTML = html;
+        } catch (err) {
+            console.error("Error loading prescription:", err);
+            document.getElementById("printArea").innerHTML = "<p style='color:red;'>Failed to load prescription</p>";
+        }
+    });
+
+    function goBackToForm() {
+        window.location.href = "/Prescription/Create";
+    }
+</script>
+}

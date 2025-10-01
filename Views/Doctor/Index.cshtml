@@ -1,0 +1,259 @@
+﻿@model TestApp.Models.DoctorVM
+
+@{
+    ViewData["Title"] = "Index";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+
+<h1>@ViewData["Title"]</h1>
+
+<!-- Doctor Dashboard Buttons -->
+<div class="container mb-4">
+    <div class="row g-3">
+        <div class="col-md-3 col-sm-6">
+            <a href="@Url.Action("Index", "Patient")" class="btn btn-primary w-100 p-4 text-white">
+                <i class="bi bi-person-lines-fill fs-3"></i><br />Patients
+            </a>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <a href="@Url.Action("Index", "Appointment")" class="btn btn-success w-100 p-4 text-white">
+                <i class="bi bi-calendar-check fs-3"></i><br />Appointments
+            </a>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <a href="@Url.Action("Index", "Prescription")" class="btn btn-warning w-100 p-4 text-white">
+                <i class="bi bi-file-medical fs-3"></i><br />Prescriptions
+            </a>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <a href="@Url.Action("Reports", "Doctor")" class="btn btn-info w-100 p-4 text-white">
+                <i class="bi bi-file-earmark-text fs-3"></i><br />Reports
+            </a>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <a href="@Url.Action("Profile", "Doctor")" class="btn btn-secondary w-100 p-4 text-white">
+                <i class="bi bi-person-circle fs-3"></i><br />Profile
+            </a>
+        </div>
+    </div>
+</div>
+
+<hr />
+
+<h4>DoctorVM</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Index">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label asp-for="DoctorId" class="control-label"></label>
+                <input asp-for="DoctorId" class="form-control" />
+                <span asp-validation-for="DoctorId" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Name" class="control-label"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Specialization" class="control-label"></label>
+                <input asp-for="Specialization" class="form-control" />
+                <span asp-validation-for="Specialization" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Contact" class="control-label"></label>
+                <input asp-for="Contact" class="form-control" />
+                <span asp-validation-for="Contact" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Email" class="control-label"></label>
+                <input asp-for="Email" class="form-control" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Qualification" class="control-label"></label>
+                <input asp-for="Qualification" class="form-control" />
+                <span asp-validation-for="Qualification" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="AvailabilitySchedule" class="control-label"></label>
+                <input asp-for="AvailabilitySchedule" class="form-control" />
+                <span asp-validation-for="AvailabilitySchedule" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Password" class="control-label"></label>
+                <input asp-for="Password" class="form-control" />
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" id="btnSave" value="Create" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+    <div class="col-md-8">
+        <div>
+            <input type="text" id="txtSearchKey" />
+            <button id="btnLoadData" class="btn btn-info">Load Data</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Id</th>
+                        <th>Name</th>
+                        <th>Specialization</th>
+                        <th>Contact</th>
+                        <th>Email</th>
+                        <th>Qualification</th>
+                        <th>Availability</th>
+                        <th>Operation</th>
+                    </tr>
+                </thead>
+                <tbody id="DoctorList"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+
+ @section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        $(document).ready(function(){
+            LoadData("");
+           $("#btnSave").click(function (e) {
+            e.preventDefault(); // prevent form from submitting
+                var Obj = {
+                           DoctorId: parseInt($("#DoctorId").val()) || 0,
+                           Name: $("#Name").val(),
+                           Specialization: $("#Specialization").val(),
+                           Contact:$("#Contact").val() ,
+                           Email: $("#Email").val(),
+                           Qualification: $("#Qualification").val(),
+                           AvailabilitySchedule: $("#AvailabilitySchedule").val() , // fix key here
+                           Password: $("#Password").val()
+                           
+                }
+
+            $.ajax({
+                url: '@Url.Action("save", "Doctor")',
+                method: "POST",
+                contentType: "application/json",
+                dataType: "json",
+                data: JSON.stringify(Obj),
+                success: function (data) {
+                    alert(data.Message);
+                    LoadData("");
+                },
+                error: function (err) {
+                    console.log(err);
+                    alert("Error saving data.");
+                }
+            });
+        });
+
+        });
+        function LoadData(key)
+        {
+              key = key || "";
+           debugger;
+            $("#DoctorList").empty();
+            $.ajax({
+                url: '@Url.Action("GetAllDr", "Doctor")',
+                method: "GET",
+                data: { key: key }, // send key properly
+                dataType: "json",
+                success: function (data) {
+                    
+                    console.log(data);
+                    if (data && data.Message) {
+                            LoadGrid(data.Message);
+                        } 
+                        else 
+                        {
+                            $("#DoctorList").html("<tr><td colspan='5'>No data found</td></tr>");
+                        }
+                    
+                },
+                error: function (er) {
+                    console.log(er);
+                }
+
+            });
+        }
+        function LoadGrid(Doctor) {
+            console.log("Loading grid with:", Doctor); // 🔍 log this
+            $("#DoctorList").empty();
+            $.each(Doctor, function (index, item) {
+                console.log("Item:", item); // 🔍 log each row
+                 $("#DoctorList").append(`<tr>
+                    <td>${item.doctorId}</td>
+                    <td>${item.name}</td>
+                    <td>${item.specialization}</td>
+                    <td>${item.contact}</td>
+                    <td>${item.email}</td>
+                    <td>${item.qualification}</td>
+                    <td>${item.availabilitySchedule}</td>
+                    <td>
+                        <button onClick='DeleteMe(${item.doctorId})'>Delete</button>
+                        <button onClick='EditMe(${item.doctorId})'>Edit</button>
+                    </td>
+                </tr>`);
+            });
+        }
+         function DeleteMe(id) {
+            $.ajax({
+                url: `@Url.Action("DeleteById", "Doctor")?id=${id}`,
+                method: "GET",
+                dataType: "json",
+                success: function (data) {
+                    if (data.Code === 0) {
+                        alert(data.Message);
+                        LoadData("");
+                    } else {
+                        alert(data.Message);
+                    }
+                },
+                error: function (er) {
+                    console.log(er);
+                }
+            });
+        }
+
+        function EditMe(id) {
+            //debugger;
+            $.ajax({
+
+                url: `@Url.Action("GetDrById", "Doctor")?id=${id}`,
+                method: "GET",
+                dataType: "json",
+                success: function (data) {
+                    if (data.Code === 0) {
+                        var item = data.Message;
+                        $("#DoctorId").val(item.doctorId);
+                        $("#Name").val(item.name);
+                        $("#Specialization").val(item.specialization);
+                        $("#Contact").val(item.contact);
+                        $("#Email").val(item.email);
+                         $("#Qualification").val(item.qualification);
+                        $("#AvailabilitySchedule").val(item.availabilitySchedule);
+                        $("#Password").val(item.password);
+                    } else {
+                        alert(data.Message);
+                    }
+                },
+                error: function (er) {
+                    console.log(er);
+                }
+            });
+        }
+
+  
+        
+    </script>
+
+}
+  

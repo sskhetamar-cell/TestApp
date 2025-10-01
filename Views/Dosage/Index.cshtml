@@ -1,0 +1,33 @@
+﻿@model TestApp.Models.DosageViewModel
+
+<form asp-action="Index">
+    <label asp-for="NewDosage.DosageText" class="control-label">Dosage Information</label>
+    <input asp-for="NewDosage.DosageText" class="form-control" placeholder="उदा. १-०-१ किंवा ५ मि.ली." />
+    <span asp-validation-for="NewDosage.DosageText" class="text-danger"></span>
+
+    <input type="submit" value="Create" class="btn btn-primary" />
+</form>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Id</th>
+            <th>Dosage</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var d in Model.DosageList)
+        {
+            <tr>
+                <td>@d.DosageId</td>
+                <td>@d.DosageText</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

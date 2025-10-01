@@ -1,0 +1,200 @@
+﻿@model TestApp.Models.PrescriptionFormVM
+
+@{
+    ViewData["Title"] = "Create Prescription";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h2>Create Prescription</h2>
+
+<form id="prescriptionForm">
+    @Html.AntiForgeryToken()
+
+    <!-- Doctor -->
+    <div class="form-group">
+        <label>Doctor</label>
+        <select id="doctorSelect" name="DoctorId" class="form-control">
+            <option value="">-- Select Doctor --</option>
+        </select>
+    </div>
+
+    <!-- Patient -->
+    <div class="form-group">
+        <label>Patient</label>
+        <select id="patientSelect" name="PatientId" class="form-control">
+            <option value="">-- Select Patient --</option>
+        </select>
+    </div>
+
+    <!-- Date -->
+    <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="dateInput" name="Date" class="form-control" />
+    </div>
+
+    <!-- Diagnosis & Notes -->
+    <div class="form-group">
+        <label>Diagnosis</label>
+        <input type="text" id="diagnosisInput" name="Diagnosis" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label>Notes</label>
+        <textarea id="notesInput" name="Notes" class="form-control"></textarea>
+    </div>
+
+    <!-- Prescription Details -->
+    <h4>Prescription Details</h4>
+    <table class="table" id="detailsTable">
+        <thead>
+            <tr>
+                <th>Medicine</th>
+                <th>Dosage</th>
+                <th>Frequency</th>
+                <th>Qty</th>
+                <th>Duration</th>
+                <th>Instructions</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+    <button type="button" id="addRow" class="btn btn-sm btn-primary" disabled>+ Add Row</button>
+    <br /><br />
+    <button type="submit" class="btn btn-success">Save</button>
+</form>
+
+@section Scripts {
+    await Html.RenderPartialAsync("_ValidationScriptsPartial")
+
+    <script>
+        let windowData = { medicines: [], dosages: [], frequencies: [] };
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const addRowBtn = document.getElementById("addRow");
+            addRowBtn.disabled = true;
+
+            loadDropdowns().then(() => { addRowBtn.disabled = false; });
+            addRowBtn.addEventListener("click", addDetailRow);
+
+            document.getElementById("prescriptionForm").addEventListener("submit", function (e) {
+                e.preventDefault();
+                savePrescription();
+            });
+        });
+
+        async function loadDropdowns() {
+            try {
+                const res = await fetch('/Prescription/GetDropdownData');
+                const data = await res.json();
+
+                windowData.medicines = data.medicines || [];
+                windowData.dosages = data.dosages || [];
+                windowData.frequencies = data.frequencies || [];
+
+            populateDropdown("#doctorSelect", data.doctors, "doctorId", "doctorName");
+            populateDropdown("#patientSelect", data.patients, "patientId", "patientName");
+
+            } catch (err) {
+                console.error(err);
+                alert("Failed to load dropdowns. Check console.");
+            }
+        }
+
+        function populateDropdown(selector, items, valueField, textField) {
+            const select = document.querySelector(selector);
+            select.innerHTML = "<option value=''>-- Select --</option>";
+            items.forEach(item => {
+                const opt = document.createElement("option");
+                opt.value = item[valueField];
+                opt.textContent = item[textField];
+                select.appendChild(opt);
+            });
+        }
+        function addDetailRow() {
+            const tableBody = document.querySelector("#detailsTable tbody");
+            const rowIndex = tableBody.rows.length;
+
+            const row = document.createElement("tr");
+            row.innerHTML = `
+                <td>${createSelectHtml(windowData.medicines, "Details[${rowIndex}].MedicineId", "medicineId", "medicineName")}</td>
+                <td>${createSelectHtml(windowData.dosages, "Details[${rowIndex}].DosageId", "dosageId", "dosageText")}</td>
+                <td>${createSelectHtml(windowData.frequencies, "Details[${rowIndex}].FrequencyId", "frequencyId", "frequencyText")}</td>
+                <td><input type="number" name="Details[${rowIndex}].Quantity" class="form-control" /></td>
+                <td><input type="text" name="Details[${rowIndex}].Duration" class="form-control" /></td>
+                <td><input type="text" name="Details[${rowIndex}].Instructions" class="form-control" /></td>
+                <td><button type="button" class="btn btn-danger btn-sm" onclick="this.closest('tr').remove()">X</button></td>
+            `;
+
+            tableBody.appendChild(row); // 🔹 this line actually inserts it
+        }
+
+        function createSelectHtml(items, name, valueField, textField) {
+            let html = `<select name="${name}" class="form-control"><option value=''>-- Select --</option>`;
+            items.forEach(item => {
+                html += `<option value="${item[valueField]}">${item[textField]}</option>`;
+            });
+            html += "</select>";
+            return html;
+        }
+
+
+        async function savePrescription() {
+            const details = [];
+            document.querySelectorAll("#detailsTable tbody tr").forEach(tr => {
+                const medId = tr.cells[0].querySelector("select").value;
+                const dosageId = tr.cells[1].querySelector("select").value;
+                const freqId = tr.cells[2].querySelector("select").value;
+
+                if (!medId || !dosageId || !freqId) return; // skip incomplete rows
+
+                details.push({
+                    MedicineId: parseInt(medId),
+                    DosageId: parseInt(dosageId),
+                    FrequencyId: parseInt(freqId),
+                    Quantity: parseInt(tr.cells[3].querySelector("input").value) || 0,
+                    Duration: tr.cells[4].querySelector("input").value,
+                    Instructions: tr.cells[5].querySelector("input").value
+                });
+            });
+
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+
+            const model = {
+                DoctorId: parseInt(document.getElementById("doctorSelect").value),
+                PatientId: parseInt(document.getElementById("patientSelect").value),
+                Date: document.getElementById("dateInput").value,
+                Diagnosis: document.getElementById("diagnosisInput").value,
+                Notes: document.getElementById("notesInput").value,
+                Details: details
+            };
+
+            if(!model.DoctorId || !model.PatientId) {
+                alert("Please select Doctor and Patient");
+                return;
+            }
+
+            try {
+                const res = await fetch('/Prescription/Create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': token
+                    },
+                    body: JSON.stringify(model)
+                });
+
+                const data = await res.json();
+                if (data.success) {
+                  window.location.href = '/PrintPrescription/View/' + data.prescriptionId;
+
+
+                } else {
+                    alert(data.message || "Error saving prescription");
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Failed to save prescription. Check console.");
+            }
+        }
+    </script>
+}

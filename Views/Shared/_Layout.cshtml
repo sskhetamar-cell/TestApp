@@ -1,0 +1,124 @@
+﻿
+@inject IConfiguration _conf
+
+@{
+    string AppName = _conf.GetValue<string>("AppName");
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - @AppName</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/TestApp.styles.css" asp-append-version="true" />
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .navbar {
+            background: linear-gradient(90deg, #0d6efd, #0dcaf0);
+        }
+        .navbar-brand, .nav-link, .dropdown-item {
+            color: #fff !important;
+            font-weight: 500;
+        }
+        .navbar-brand {
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+        .sidebar {
+            min-height: 100vh;
+            background: #fff;
+            border-right: 1px solid #ddd;
+            padding-top: 1rem;
+        }
+        .sidebar a {
+            display: block;
+            padding: .6rem 1rem;
+            color: #333;
+            font-weight: 500;
+            border-radius: .375rem;
+            margin: .2rem 0;
+            text-decoration: none;
+        }
+        .sidebar a:hover, .sidebar .active {
+            background: #0d6efd;
+            color: #fff;
+        }
+        .content {
+            padding: 2rem;
+        }
+        footer {
+            background: #0d6efd;
+            color: #fff;
+            padding: 1rem 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Top Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark shadow-sm">
+        <div class="container-fluid">
+            <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">@AppName</a>
+            <div class="d-flex align-items-center">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <span class="text-white me-3">👨‍⚕️ @User.Claims.Where(w => w.Type == "DrName").FirstOrDefault()?.Value</span>
+                    <a class="btn btn-outline-light btn-sm" asp-area="" asp-controller="Home" asp-action="Logout">LogOut</a>
+                }
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-2 sidebar">
+                <a asp-controller="Home" asp-action="Login" class="active">🏠 Home</a>
+                <a asp-controller="Patient" asp-action="Index">🧑‍🤝‍🧑 Patients</a>
+                <a asp-controller="Doctor" asp-action="Index">👨‍⚕️ Doctors</a>
+
+                <hr />
+                <div class="fw-bold text-secondary px-3">💊 Medicines</div>
+                <a asp-controller="Medicine" asp-action="Index">View Medicines</a>
+              @*   <a asp-controller="Medicine" asp-action="Create">Add Medicine</a> *@
+
+                <hr />
+                <div class="fw-bold text-secondary px-3">📂 Categories</div>
+                <a asp-controller="Category" asp-action="Index">View Categories</a>
+               @*  <a asp-controller="Category" asp-action="Create">Add Category</a> *@
+
+                <hr />
+                <div class="fw-bold text-secondary px-3">📜 Prescriptions</div>
+                @* <a asp-controller="Prescription" asp-action="Index">View Prescriptions</a> *@
+                <a asp-controller="Prescription" asp-action="Create">Add Prescription</a>
+
+                <hr />
+                <div class="fw-bold text-secondary px-3">⚙️ Options</div>
+                <a asp-controller="Dosage" asp-action="Index">Dosage</a>
+               @*  <a asp-controller="Frequency" asp-action="Index">Frequency</a> *@
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-10 content">
+                @RenderBody()
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center mt-4">
+        <div class="container">
+            &copy; 2025 - @AppName | <a asp-area="" asp-controller="Home" asp-action="Privacy" class="text-white">Privacy</a>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

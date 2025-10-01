@@ -1,0 +1,100 @@
+﻿@model TestApp.DBContex.TblMedicineType
+
+@{
+    ViewData["Title"] = "Index";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h1>Index</h1>
+
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
+
+<div class="row">
+    <div class="col-md-4">
+        <form id="createMedicineTypeForm">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label for="TypeId">TypeId</label>
+                <input id="TypeId" name="TypeId" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label for="Name">Name</label>
+                <input id="Name" name="Name" class="form-control" />
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Create" class="btn btn-primary" />
+            </div>
+        </form>
+
+    </div>
+</div>
+
+<table class="table" id="medicineTypeTable">
+    <thead>
+        <tr>
+            <th>TypeId</th>
+            <th>Name</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        <!-- Rows will be loaded here by AJAX -->
+    </tbody>
+</table>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            LoadMedicineTypes();
+
+            $("#createMedicineTypeForm").submit(function (e) {
+                e.preventDefault();
+
+                const model = {
+                    TypeId: parseInt($("#TypeId").val()),
+                    Name: $("#Name").val()
+                };
+
+                $.ajax({
+                    url: '/MedicineType/Create',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(model),
+                    success: function (res) {
+                        alert(res.message);
+                        $("#createMedicineTypeForm")[0].reset();
+                        LoadMedicineTypes();
+                    },
+                    error: function (err) {
+                        alert("Error creating entry.");
+                        console.error(err);
+                    }
+                });
+            });
+        });
+
+        function LoadMedicineTypes() {
+            $.ajax({
+                url: '/MedicineType/GetAll',
+                type: 'GET',
+                success: function (data) {
+                    let rows = '';
+                    $.each(data, function (index, item) {
+                        rows += `<tr>
+                                    <td>${item.TypeId}</td>
+                                    <td>${item.Name}</td>
+                                 </tr>`;
+                    });
+                    $('#medicineTypeTable tbody').html(rows);
+                },
+                error: function (err) {
+                    alert("Error loading data.");
+                    console.error(err);
+                }
+            });
+        }
+    </script>
+
+}
